@@ -60,6 +60,9 @@ jobs:
           haxelib git hxpkg https://github.com/ADA-Funni/hxpkg add-hmm-compatibility
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
           haxelib run lime config ANDROID_NDK "$ANDROID_NDK_ROOT"
+          # Lime requires its Android target setup marker/config, not just SDK paths.
+          yes | haxelib run lime setup android
+          haxelib run lime config
 
       - name: Install project libraries
         run: |
