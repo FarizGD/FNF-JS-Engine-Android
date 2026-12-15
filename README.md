@@ -208,3 +208,21 @@ _____________________________________
 * You can reset your Score on Freeplay/Story Mode by pressing Reset button.
 * You can listen to a song or adjust Scroll Speed/Damage taken/etc. on Freeplay by pressing Space.
 
+
+
+# Android builds (experimental)
+
+This fork includes an experimental GitHub Actions workflow for producing an Android ARM64 APK.
+
+## Build with GitHub Actions
+
+1. Open the repository's **Actions** tab.
+2. Select **Android APK**.
+3. Choose **Run workflow** (or push a commit to the `android-ci` branch).
+4. When the workflow completes, open the run and download the `fnf-js-engine-android-arm64` artifact.
+
+The workflow installs Haxe, Lime/OpenFL dependencies, the Android SDK and NDK, then runs the Lime Android release build. APKs are CI artifacts and are not published as GitHub Releases.
+
+## Current port status
+
+The Android build configuration is experimental. This workflow is the first step toward an Android port, not a claim that every desktop feature is supported. LuaJIT, desktop video playback, Discord RPC, and native desktop file dialogs are excluded from the Android build configuration. Touchscreen gameplay controls still need to be implemented and tested on a physical device; a successful APK build alone does not guarantee playable touch controls.
