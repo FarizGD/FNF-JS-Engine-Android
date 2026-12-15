@@ -1,0 +1,91 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, android-ci]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android ARM64 APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: '4.3.7'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android toolchains
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-33" \
+            "build-tools;33.0.2" \
+            "ndk;21.4.7075529"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/21.4.7075529" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/21.4.7075529" >> "$GITHUB_ENV"
+
+      - name: Set up Haxelib
+        run: |
+          mkdir -p "$HOME/haxelib"
+          haxelib setup "$HOME/haxelib"
+          haxelib install lime
+          haxelib install openfl
+          haxelib install hxp
+          haxelib git hxpkg https://github.com/ADA-Funni/hxpkg add-hmm-compatibility
+          haxelib git extension-androidtools https://github.com/MAJigsaw77/extension-androidtools.git
+          haxelib run lime setup
+          haxelib run lime setup android
+
+      - name: Install project libraries
+        run: |
+          haxelib run hxpkg install
+          haxelib list
+
+      - name: Build APK
+        run: |
+          haxelib run lime build android -final -D GITHUB_BUILD -D ANDROID
+
+      - name: Locate APK
+        id: apk
+        shell: bash
+        run: |
+          APK="$(find export build -type f -name '*.apk' 2>/dev/null | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "No APK was produced."
+            find export build -maxdepth 8 -type f 2>/dev/null | head -n 200 || true
+            exit 1
+          fi
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "Found APK: $APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fnf-js-engine-android-arm64
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
