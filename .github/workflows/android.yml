@@ -57,17 +57,78 @@ jobs:
           haxelib install hxp
           haxelib git hxpkg https://github.com/ADA-Funni/hxpkg add-hmm-compatibility
           haxelib git extension-androidtools https://github.com/MAJigsaw77/extension-androidtools.git
-          haxelib run lime setup
-          haxelib run lime setup android
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK "$ANDROID_NDK_ROOT"
 
       - name: Install project libraries
         run: |
           haxelib run hxpkg install
           haxelib list
 
+      - name: Apply Android platform compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("project.hxp")
+          source = path.read_text()
+
+          replacements = [
+              (
+                  """\t\t\tcase Platform.LINUX:
+          \t\t\t\tinfo('Target Platform: Linux');
+          \t\t\tdefault:""",
+                  """\t\t\tcase Platform.LINUX:
+          \t\t\t\tinfo('Target Platform: Linux');
+          \t\t\tcase Platform.ANDROID:
+          \t\t\t\tinfo('Target Platform: Android');
+          \t\t\tcase Platform.IOS:
+          \t\t\t\tinfo('Target Platform: iOS');
+          \t\t\tdefault:"""
+              ),
+              (
+                  """\t\t\tthis.window.fullscreen = false;
+          \t\t\tthis.window.resizable = false;
+          \t\t\tthis.window.width = 0;""",
+                  """\t\t\tthis.window.fullscreen = true;
+          \t\t\tthis.window.resizable = false;
+          \t\t\tthis.window.width = 0;"""
+              ),
+              (
+                  """\t\tLUA_ALLOWED.apply(this, (isDesktop() || isMobile()));
+          \t\tVIDEOS_ALLOWED.apply(this, (isDesktop() || isMobile()));""",
+                  """\t\t// LuaJIT and desktop video backends are not configured for Android yet.
+          \t\tLUA_ALLOWED.apply(this, isDesktop());
+          \t\tVIDEOS_ALLOWED.apply(this, isDesktop());"""
+              ),
+              (
+                  """\t\tDISCORD_ALLOWED.apply(this, (isDesktop() || isMobile()));""",
+                  """\t\tDISCORD_ALLOWED.apply(this, isDesktop());"""
+              ),
+              (
+                  """\t\taddHaxelib('hxnativefiledialog');
+          \t\taddHaxelib('tjson');""",
+                  """\t\tif (isDesktop())
+          \t\t\taddHaxelib('hxnativefiledialog');
+          \t\taddHaxelib('tjson');
+
+          \t\tif (isAndroid())
+          \t\t\taddHaxelib('extension-androidtools');"""
+              )
+          ]
+
+          for old, new in replacements:
+              if old not in source:
+                  raise SystemExit("Expected project.hxp section was not found; refusing a partial patch.")
+              source = source.replace(old, new, 1)
+
+          path.write_text(source)
+          print("Applied Android-specific project configuration.")
+          PY
+
       - name: Build APK
         run: |
-          haxelib run lime build android -final -D GITHUB_BUILD -D ANDROID
+          haxelib run lime build android -final -D GITHUB_BUILD
 
       - name: Locate APK
         id: apk
