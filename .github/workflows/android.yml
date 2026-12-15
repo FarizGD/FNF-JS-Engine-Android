@@ -58,11 +58,6 @@ jobs:
           haxelib install openfl
           haxelib install hxp
           haxelib git hxpkg https://github.com/ADA-Funni/hxpkg add-hmm-compatibility
-          # Install from the canonical upstream repository. The registry install
-          # can return without making the library resolvable in this CI setup.
-          haxelib git extension-androidtools https://github.com/LimeExtensions/extension-androidtools.git
-          haxelib list | grep -q '^extension-androidtools:'
-          test -f "$HOME/haxelib/extension-androidtools/git/haxelib.json"
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
           haxelib run lime config ANDROID_NDK "$ANDROID_NDK_ROOT"
 
@@ -70,6 +65,17 @@ jobs:
         run: |
           haxelib run hxpkg install
           haxelib list
+
+      - name: Install Android Haxelib
+        run: |
+          # Install this after hxpkg: hxpkg's dependency resolution can replace
+          # the active Haxelib repository contents.
+          haxelib git extension-androidtools https://github.com/LimeExtensions/extension-androidtools.git
+          echo "Active Haxelib repository:"
+          haxelib config
+          echo "Registered libraries:"
+          haxelib list
+          haxelib path extension-androidtools
 
       - name: Apply Android platform compatibility
         run: |
