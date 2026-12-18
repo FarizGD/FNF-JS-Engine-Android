@@ -144,6 +144,17 @@ jobs:
           print("Applied Android-specific project configuration.")
           PY
 
+      # Development Lime checkouts do not ship prebuilt Android NDLLs.
+      # Compile the ARM64 Lime native library before packaging the game.
+      - name: Build Lime Android ARM64 native library
+        run: |
+          haxelib run lime rebuild android -arm64
+          test -f "$(haxelib config)/lime/git/ndll/Android/liblime-64.so" || {
+            echo "Lime ARM64 native library was not generated."
+            find "$(haxelib config)/lime" -iname 'liblime*.so' -print
+            exit 1
+          }
+
       - name: Build APK
         run: |
           haxelib run lime build android -final -D GITHUB_BUILD
